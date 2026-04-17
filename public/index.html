@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界同時ため息 😮‍💨</title>
+<meta name="description" content="疲れたよね。でも一人じゃないよ。世界中のため息を可視化するアプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFFDF7;
+  --text: #2D2D2D;
+  --dim: #999;
+  --accent: #FF6B6B;
+  --accent2: #4ECDC4;
+  --accent3: #FFE66D;
+  --accent4: #A78BFA;
+  --radius: 16px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 40px;
+  overflow-x: hidden;
+}
+
+.mono { font-family: 'Space Mono', monospace; }
+
+header {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+header h1 {
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+header p {
+  color: var(--dim);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+/* Counters */
+.counters {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.counter-card {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  text-align: center;
+  min-width: 140px;
+}
+
+.counter-card .label {
+  font-size: 0.75rem;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+
+.counter-card .value {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.counter-card:nth-child(2) .value { color: var(--accent2); }
+
+/* Presence */
+.presence {
+  font-size: 0.85rem;
+  color: var(--dim);
+  margin-bottom: 16px;
+  text-align: center;
+  min-height: 1.4em;
+}
+
+.presence span { font-weight: 700; color: var(--accent4); }
+
+/* Map */
+.map-container {
+  width: 100%;
+  max-width: 700px;
+  position: relative;
+  margin-bottom: 20px;
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  padding: 12px;
+  overflow: hidden;
+}
+
+.map-container svg { width: 100%; height: auto; display: block; }
+
+/* Big sigh button */
+.sigh-btn {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--accent), #ff8e8e);
+  color: #fff;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(255,107,107,0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+  margin-bottom: 20px;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sigh-btn .emoji { font-size: 2.8rem; line-height: 1; }
+
+.sigh-btn:hover { transform: scale(1.05); box-shadow: 0 12px 36px rgba(255,107,107,0.45); }
+.sigh-btn:active { transform: scale(0.93); }
+
+.sigh-btn.cooldown {
+  filter: grayscale(0.5) brightness(0.9);
+  cursor: not-allowed;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+}
+
+@keyframes bounce-in {
+  0% { transform: scale(0.9); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.sigh-btn.bounce { animation: bounce-in 0.4s ease; }
+
+/* Encouraging message */
+.message {
+  text-align: center;
+  font-size: 0.95rem;
+  min-height: 2.8em;
+  margin-bottom: 20px;
+  color: var(--text);
+  opacity: 0;
+  transition: opacity 0.4s;
+  max-width: 360px;
+  line-height: 1.6;
+}
+
+.message.show { opacity: 1; }
+
+/* Share buttons */
+.share-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.share-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: transform 0.15s;
+}
+
+.share-btn:hover { transform: scale(1.05); }
+.share-btn.x-btn { background: #1DA1F2; }
+.share-btn.line-btn { background: #06C755; }
+.share-btn.copy-btn { background: var(--accent4); }
+
+/* World counter */
+.world-counter {
+  font-size: 0.85rem;
+  color: var(--dim);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.world-counter strong {
+  font-family: 'Space Mono', monospace;
+  color: var(--accent2);
+}
+
+/* Footer */
+footer {
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 0.7rem;
+  color: var(--dim);
+  text-align: center;
+}
+
+footer a { color: var(--accent); text-decoration: none; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Responsive */
+@media (max-width: 480px) {
+  .sigh-btn { width: 170px; height: 170px; font-size: 1rem; }
+  .sigh-btn .emoji { font-size: 2.4rem; }
+  header h1 { font-size: 1.3rem; }
+  .counter-card { min-width: 120px; padding: 10px 14px; }
+  .counter-card .value { font-size: 1.2rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>😮‍💨 世界同時ため息</h1>
+  <p>疲れたよね。でも一人じゃないよ。</p>
+</header>
+
+<div class="counters">
+  <div class="counter-card">
+    <div class="label">今日のため息</div>
+    <div class="value mono" id="today-count">0</div>
+  </div>
+  <div class="counter-card">
+    <div class="label">累計ため息</div>
+    <div class="value mono" id="total-count">0</div>
+  </div>
+</div>
+
+<div class="presence">😮‍💨 今 <span id="presence-count">1</span>人 がため息をついている</div>
+
+<div class="map-container">
+  <svg id="world-map" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+    <!-- North America -->
+    <path d="M120,50 L180,45 L220,60 L260,55 L280,80 L270,120 L250,140 L260,160 L240,180 L220,200 L200,210 L170,200 L150,215 L130,200 L140,170 L120,150 L100,130 L80,110 L90,80 L110,65 Z" fill="#E8E4DF"/>
+    <!-- Central America -->
+    <path d="M150,215 L170,220 L185,240 L175,260 L165,270 L155,255 L140,235 L145,225 Z" fill="#E8E4DF"/>
+    <!-- South America -->
+    <path d="M200,270 L230,260 L260,270 L280,290 L290,320 L285,360 L270,390 L250,420 L230,440 L220,430 L215,400 L200,370 L190,340 L185,310 L190,290 Z" fill="#E8E4DF"/>
+    <!-- Europe -->
+    <path d="M440,60 L460,55 L480,60 L500,50 L520,55 L530,70 L520,90 L530,100 L520,120 L500,130 L480,125 L460,130 L440,120 L430,100 L435,80 Z" fill="#E8E4DF"/>
+    <!-- Africa -->
+    <path d="M440,160 L470,150 L500,155 L530,160 L550,180 L560,210 L555,250 L545,290 L530,320 L510,350 L490,360 L470,350 L455,320 L440,290 L435,250 L430,210 L435,180 Z" fill="#E8E4DF"/>
+    <!-- Asia -->
+    <path d="M540,50 L580,40 L630,45 L680,40 L730,50 L770,60 L800,80 L810,110 L790,130 L770,140 L740,130 L710,145 L680,150 L650,160 L620,150 L590,140 L570,120 L560,100 L550,80 Z" fill="#E8E4DF"/>
+    <!-- India -->
+    <path d="M640,160 L660,155 L680,170 L690,200 L680,230 L660,250 L640,240 L630,210 L625,185 Z" fill="#E8E4DF"/>
+    <!-- Southeast Asia -->
+    <path d="M720,160 L750,155 L770,170 L780,190 L770,210 L750,200 L735,195 L725,180 Z" fill="#E8E4DF"/>
+    <!-- Japan -->
+    <path d="M830,90 L840,80 L845,95 L840,115 L830,120 L825,105 Z" fill="#E8E4DF"/>
+    <!-- Australia -->
+    <path d="M770,320 L820,310 L860,320 L880,340 L875,370 L850,390 L820,395 L790,385 L770,365 L765,340 Z" fill="#E8E4DF"/>
+    <!-- New Zealand -->
+    <path d="M900,380 L910,375 L915,395 L905,405 L895,395 Z" fill="#E8E4DF"/>
+  </svg>
+</div>
+
+<button class="sigh-btn" id="sigh-btn">
+  <span class="emoji">😮‍💨</span>
+  ため息をつく
+</button>
+
+<div class="message" id="message"></div>
+
+<div class="world-counter">世界で <strong id="world-total">0</strong> 回 ため息がつかれた</div>
+
+<div class="share-row">
+  <button class="share-btn x-btn" id="share-x">🐦 X</button>
+  <button class="share-btn line-btn" id="share-line">💬 LINE</button>
+  <button class="share-btn copy-btn" id="share-copy">📋 コピー</button>
+</div>
+
+<footer>
+  App #9 of 100 web apps challenge &nbsp;|&nbsp; <a href="#">😮‍💨 global sigh</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== Firebase Config ====================
+const FIREBASE_CONFIG = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:000000000000"
+};
+
+const USE_FIREBASE = FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY";
+
+let db = null;
+if (USE_FIREBASE) {
+  const s1 = document.createElement('script');
+  s1.src = 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js';
+  s1.onload = () => {
+    const s2 = document.createElement('script');
+    s2.src = 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js';
+    s2.onload = () => {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.database();
+      initFirebase();
+    };
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s1);
+}
+
+// ==================== Helpers ====================
+function getJSTDate() {
+  const now = new Date();
+  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  return jst.toISOString().slice(0, 10);
+}
+
+function getTodayKey() { return getJSTDate(); }
+
+// ==================== State ====================
+let todayCount = 0;
+let totalAllTime = 0;
+let cooldown = false;
+let fakePresence = Math.floor(Math.random() * 8) + 2;
+
+// ==================== DOM ====================
+const todayEl = document.getElementById('today-count');
+const totalEl = document.getElementById('total-count');
+const worldEl = document.getElementById('world-total');
+const presenceEl = document.getElementById('presence-count');
+const messageEl = document.getElementById('message');
+const sighBtn = document.getElementById('sigh-btn');
+const mapSvg = document.getElementById('world-map');
+const toastEl = document.getElementById('toast');
+
+// ==================== localStorage ====================
+function loadLocal() {
+  const savedDate = localStorage.getItem('sigh_today_date');
+  const today = getTodayKey();
+  if (savedDate === today) {
+    todayCount = parseInt(localStorage.getItem('sigh_today_count') || '0', 10);
+  } else {
+    todayCount = 0;
+    localStorage.setItem('sigh_today_date', today);
+    localStorage.setItem('sigh_today_count', '0');
+  }
+  totalAllTime = parseInt(localStorage.getItem('sigh_my_total') || '0', 10);
+}
+
+function saveLocal() {
+  localStorage.setItem('sigh_today_date', getTodayKey());
+  localStorage.setItem('sigh_today_count', String(todayCount));
+  localStorage.setItem('sigh_my_total', String(totalAllTime));
+}
+
+// ==================== Firebase sync ====================
+function initFirebase() {
+  if (!db) return;
+  const today = getTodayKey();
+  db.ref('sigh/totalAllTime').on('value', snap => {
+    const v = snap.val() || 0;
+    if (v > totalAllTime) totalAllTime = v;
+    render();
+  });
+  db.ref('sigh/today/' + today).on('value', snap => {
+    const v = snap.val() || 0;
+    if (v > todayCount) todayCount = v;
+    render();
+  });
+}
+
+function pushFirebase() {
+  if (!db) return;
+  const today = getTodayKey();
+  db.ref('sigh/totalAllTime').transaction(v => (v || 0) + 1);
+  db.ref('sigh/today/' + today).transaction(v => (v || 0) + 1);
+}
+
+// ==================== Render ====================
+function render() {
+  todayEl.textContent = todayCount.toLocaleString();
+  totalEl.textContent = totalAllTime.toLocaleString();
+  worldEl.textContent = totalAllTime.toLocaleString();
+  presenceEl.textContent = fakePresence;
+}
+
+// ==================== Ripple on map ====================
+const continentZones = [
+  { x: [80, 280], y: [45, 220] },   // North America
+  { x: [185, 290], y: [260, 440] },  // South America
+  { x: [430, 530], y: [50, 130] },   // Europe
+  { x: [430, 560], y: [150, 360] },  // Africa
+  { x: [540, 810], y: [40, 160] },   // Asia
+  { x: [770, 880], y: [310, 395] },  // Australia
+  { x: [825, 845], y: [80, 120] },   // Japan
+];
+
+const accentColors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#A78BFA'];
+
+function spawnRipple() {
+  const zone = continentZones[Math.floor(Math.random() * continentZones.length)];
+  const cx = zone.x[0] + Math.random() * (zone.x[1] - zone.x[0]);
+  const cy = zone.y[0] + Math.random() * (zone.y[1] - zone.y[0]);
+  const color = accentColors[Math.floor(Math.random() * accentColors.length)];
+
+  const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  circle.setAttribute('cx', cx);
+  circle.setAttribute('cy', cy);
+  circle.setAttribute('r', '0');
+  circle.setAttribute('fill', 'none');
+  circle.setAttribute('stroke', color);
+  circle.setAttribute('stroke-width', '3');
+  circle.setAttribute('opacity', '0.8');
+  mapSvg.appendChild(circle);
+
+  const start = performance.now();
+  const duration = 2000;
+
+  function animate(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    circle.setAttribute('r', String(ease * 40));
+    circle.setAttribute('opacity', String(0.8 * (1 - t)));
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      circle.remove();
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+// ==================== Messages ====================
+function getEncouragingMessage() {
+  const msgs = [
+    "お疲れ様。あなたのため息、ちゃんと届いたよ 💫",
+    `世界中で今日 ${todayCount}回 ため息がつかれた。みんな頑張ってる。`,
+    "はぁ〜。…ちょっとスッキリした？",
+    "ため息の数だけ、明日は楽になる（科学的根拠なし）",
+    "あなたのため息、地球の裏側の誰かに届いたかも 🌏",
+  ];
+  return msgs[Math.floor(Math.random() * msgs.length)];
+}
+
+function showMessage() {
+  messageEl.classList.remove('show');
+  setTimeout(() => {
+    messageEl.textContent = getEncouragingMessage();
+    messageEl.classList.add('show');
+  }, 50);
+}
+
+// ==================== Sigh action ====================
+function doSigh() {
+  if (cooldown) return;
+
+  cooldown = true;
+  sighBtn.classList.add('cooldown');
+  sighBtn.classList.remove('bounce');
+  void sighBtn.offsetWidth;
+  sighBtn.classList.add('bounce');
+
+  todayCount++;
+  totalAllTime++;
+  saveLocal();
+  pushFirebase();
+  render();
+
+  // Ripple burst: 2-4 ripples
+  const rippleCount = Math.floor(Math.random() * 3) + 2;
+  for (let i = 0; i < rippleCount; i++) {
+    setTimeout(() => spawnRipple(), i * 200);
+  }
+
+  showMessage();
+
+  // Fluctuate presence
+  fakePresence += Math.floor(Math.random() * 3);
+  setTimeout(() => {
+    fakePresence = Math.max(2, fakePresence - Math.floor(Math.random() * 3));
+    render();
+  }, 3000);
+  render();
+
+  setTimeout(() => {
+    cooldown = false;
+    sighBtn.classList.remove('cooldown');
+  }, 2000);
+}
+
+sighBtn.addEventListener('click', doSigh);
+
+// ==================== Share ====================
+function getShareText() {
+  return `世界同時ため息。今日だけで${todayCount}回のため息。あなたも一緒にため息つく？ 😮‍💨`;
+}
+
+function getShareURL() {
+  return location.href;
+}
+
+document.getElementById('share-x').addEventListener('click', () => {
+  const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(getShareText())}&url=${encodeURIComponent(getShareURL())}`;
+  window.open(url, '_blank');
+});
+
+document.getElementById('share-line').addEventListener('click', () => {
+  const url = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(getShareURL())}&text=${encodeURIComponent(getShareText())}`;
+  window.open(url, '_blank');
+});
+
+document.getElementById('share-copy').addEventListener('click', () => {
+  const text = getShareText() + '\n' + getShareURL();
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('コピーしました ✅');
+  }).catch(() => {
+    showToast('コピーに失敗しました');
+  });
+});
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(() => toastEl.classList.remove('show'), 2000);
+}
+
+// ==================== Ambient ripples ====================
+function ambientRipple() {
+  spawnRipple();
+  setTimeout(ambientRipple, 3000 + Math.random() * 5000);
+}
+
+// ==================== Init ====================
+loadLocal();
+render();
+setTimeout(ambientRipple, 2000);
+
+// Slowly drift presence
+setInterval(() => {
+  fakePresence = Math.max(1, fakePresence + Math.floor(Math.random() * 3) - 1);
+  render();
+}, 8000);
+</script>
+</body>
+</html>

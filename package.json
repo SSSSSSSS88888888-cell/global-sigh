@@ -1,0 +1,10 @@
+{
+  "name": "global-sigh",
+  "version": "1.0.0",
+  "description": "世界同時ため息 - Global Sigh: visualize that everyone is tired together",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve public",
+    "start": "npx serve public"
+  }
+}
